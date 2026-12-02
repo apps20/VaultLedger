@@ -1,0 +1,204 @@
+{
+  "entities": {
+    "UserVault": {
+      "title": "UserVault",
+      "description": "Private user profile and wrapped encryption master key metadata for zero-knowledge client-side encryption.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Authentication user ID."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 254,
+          "description": "Verified Google account email address."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "User display name."
+        },
+        "salt": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 64,
+          "description": "Base64-encoded PBKDF2 random salt."
+        },
+        "wrappedKey": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 512,
+          "description": "Base64-encoded AES-256-GCM wrapped master key."
+        },
+        "wrapIv": {
+          "type": "string",
+          "minLength": 12,
+          "maxLength": 32,
+          "description": "Base64-encoded IV used to wrap the master key."
+        },
+        "keyCheck": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 256,
+          "description": "Encrypted verification sentinel to confirm passphrase correctness."
+        },
+        "keyCheckIv": {
+          "type": "string",
+          "minLength": 12,
+          "maxLength": 32,
+          "description": "Base64-encoded IV for the verification sentinel."
+        },
+        "currency": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 3,
+          "pattern": "^[A-Z]{3}$",
+          "description": "ISO 4217 3-letter default currency code."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the vault was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the vault was last updated."
+        }
+      },
+      "required": [
+        "uid",
+        "email",
+        "displayName",
+        "salt",
+        "wrappedKey",
+        "wrapIv",
+        "keyCheck",
+        "keyCheckIv",
+        "currency",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "EncryptedEntry": {
+      "title": "EncryptedEntry",
+      "description": "End-to-end encrypted personal income or expense entry stored inside the user's vault subcollection.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase Auth UID."
+        },
+        "ciphertext": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 8192,
+          "description": "Base64-encoded AES-256-GCM ciphertext of title, amount, type, category, date, currency, and notes."
+        },
+        "iv": {
+          "type": "string",
+          "minLength": 12,
+          "maxLength": 32,
+          "description": "Base64-encoded 96-bit AES-GCM initialization vector."
+        },
+        "keyVersion": {
+          "type": "number",
+          "description": "Key schema version (>= 1)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the entry was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the entry was last modified."
+        }
+      },
+      "required": [
+        "ownerId",
+        "ciphertext",
+        "iv",
+        "keyVersion",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SharedEntry": {
+      "title": "SharedEntry",
+      "description": "Encrypted snapshot of a single entry shared via an ephemeral key carried solely in the URL fragment.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase Auth UID."
+        },
+        "entryId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Source entry ID in the owner's entries subcollection."
+        },
+        "ciphertext": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 8192,
+          "description": "Base64-encoded AES-256-GCM ciphertext encrypted with the ephemeral link key."
+        },
+        "iv": {
+          "type": "string",
+          "minLength": 12,
+          "maxLength": 32,
+          "description": "Base64-encoded 96-bit AES-GCM IV."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the share link was created."
+        }
+      },
+      "required": [
+        "ownerId",
+        "entryId",
+        "ciphertext",
+        "iv",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserVault"
+      },
+      "description": "Stores private user profile, currency preference, and PBKDF2-wrapped AES-256-GCM vault key metadata."
+    },
+    "/users/{userId}/entries/{entryId}": {
+      "schema": {
+        "$ref": "#/entities/EncryptedEntry"
+      },
+      "description": "Stores end-to-end encrypted income and expense ledger entries owned by userId."
+    },
+    "/sharedEntries/{shareId}": {
+      "schema": {
+        "$ref": "#/entities/SharedEntry"
+      },
+      "description": "Stores encrypted shared entry snapshots; decryption key is kept strictly in the URL fragment and never stored in Firestore."
+    }
+  }
+}

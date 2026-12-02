@@ -1,0 +1,6 @@
+{
+  "name": "VaultLedger",
+  "description": "End-to-end encrypted personal income and expense tracker PWA with offline Firestore sync, real-time search, analytics, and secure entry sharing.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
